@@ -1,6 +1,6 @@
 'use server';
 /**
- * @fileOverview An AI agent that suggests relevant Telegram channels based on ad content and promotion URL.
+ * @fileOverview An AI agent that suggests relevant Telegram channels based on ad content and existing selections.
  *
  * - suggestRelevantTelegramChannels - A function that handles the channel suggestion process.
  * - SuggestRelevantTelegramChannelsInput - The input type for the suggestRelevantTelegramChannels function.
@@ -18,6 +18,10 @@ const SuggestRelevantTelegramChannelsInputSchema = z.object({
     .array(z.string())
     .describe('A list of titles or headlines for the advertisement.'),
   promotionUrl: z.string().url().describe('The URL the advertisement will promote.'),
+  seedChannels: z
+    .array(z.string())
+    .optional()
+    .describe('A list of channels already selected by the user to use as a reference for similarity.'),
 });
 export type SuggestRelevantTelegramChannelsInput = z.infer<
   typeof SuggestRelevantTelegramChannelsInputSchema
@@ -46,12 +50,18 @@ const prompt = ai.definePrompt({
   output: {schema: SuggestRelevantTelegramChannelsOutputSchema},
   prompt: `You are an expert in Telegram advertising and channel targeting.
 
-Your task is to analyze the provided ad content and promotion URL, and then suggest 1 to 10 highly relevant Telegram channels for targeting this advertisement.
+Your task is to analyze the provided ad content and any existing target channels, and then suggest 1 to 10 highly relevant Telegram channels for targeting this advertisement.
 Focus on channels whose audience would be most interested in the ad's content and the promoted product/service.
 
 Ad Text: {{{adText}}}
 Ad Titles: {{#each adTitles}}- {{{this}}}\n{{/each}}
 Promotion URL: {{{promotionUrl}}}
+
+{{#if seedChannels}}
+The user has already selected these channels:
+{{#each seedChannels}}- {{{this}}}\n{{/each}}
+Please suggest channels that are similar in niche and audience to these existing selections.
+{{/if}}
 
 Based on the above, provide a list of relevant Telegram channel names or IDs that would be ideal for this campaign.`,
 });
