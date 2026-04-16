@@ -1,3 +1,4 @@
+
 {
   "entities": {
     "User": {
@@ -99,7 +100,7 @@
         },
         "userId": {
           "type": "string",
-          "description": "Reference to the User who created this ad campaign. (Relationship: User 1:N AdCampaign)"
+          "description": "Reference to the User who created this ad campaign."
         },
         "title": {
           "type": "string",
@@ -133,21 +134,22 @@
         },
         "manualChannelIds": {
           "type": "array",
-          "description": "An array of IDs referencing Telegram Channel entities manually selected by the user for targeting. (Relationship: AdCampaign N:N Channel)",
-          "items": {
-            "type": "string"
-          }
-        },
-        "recommendedChannelIds": {
-          "type": "array",
-          "description": "An array of IDs referencing Telegram Channel entities suggested by the AI for targeting. (Relationship: AdCampaign N:N Channel)",
+          "description": "An array of IDs referencing Telegram Channel entities manually selected by the user.",
           "items": {
             "type": "string"
           }
         },
         "status": {
           "type": "string",
-          "description": "The current status of the ad campaign (e.g., draft, active, paused, completed, archived)."
+          "description": "The current status of the ad campaign."
+        },
+        "botToken": {
+          "type": "string",
+          "description": "Optional Telegram Bot Token for status notifications."
+        },
+        "botChatId": {
+          "type": "string",
+          "description": "Optional Telegram Chat ID for status notifications."
         },
         "createdAt": {
           "type": "string",
@@ -189,11 +191,11 @@
           "schema": {
             "$ref": "#/backend/entities/User"
           },
-          "description": "Stores individual user profiles. Access is restricted to the owner (matching `request.auth.uid` with `userId`).",
+          "description": "Stores individual user profiles.",
           "params": [
             {
               "name": "userId",
-              "description": "The unique identifier of the user, corresponding to `request.auth.uid`."
+              "description": "The unique identifier of the user."
             }
           ]
         }
@@ -205,11 +207,11 @@
           "schema": {
             "$ref": "#/backend/entities/AdCampaign"
           },
-          "description": "Contains ad campaigns created by a specific user. Ownership is enforced via the path's `userId` wildcard, ensuring Authorization Independence. Includes denormalized 'userId' in the document itself for robust queries and data integrity.",
+          "description": "Contains ad campaigns created by a specific user.",
           "params": [
             {
               "name": "userId",
-              "description": "The unique identifier of the user who owns this ad campaign, matching `request.auth.uid`."
+              "description": "The unique identifier of the user who owns this ad campaign."
             },
             {
               "name": "adCampaignId",
@@ -225,7 +227,7 @@
           "schema": {
             "$ref": "#/backend/entities/Channel"
           },
-          "description": "A global, publicly readable list of Telegram channels. This collection provides data for ad targeting and AI recommendations. Write access is typically restricted to administrators or automated processes.",
+          "description": "A global, publicly readable list of Telegram channels.",
           "params": [
             {
               "name": "channelId",
@@ -235,6 +237,6 @@
         }
       }
     ],
-    "reasoning": "The Firestore structure is designed following the core principles of Authorization Independence, Structural Segregation, and Access Modeling to ensure security, scalability, and debuggability. For user-specific data, a hierarchical path-based ownership model is employed. User profiles are stored under `/users/{userId}`, and crucially, each user's ad campaigns are stored in a subcollection under their respective user document: `/users/{userId}/adCampaigns/{adCampaignId}`. This structure is paramount for Authorization Independence. By embedding the `userId` directly into the path, security rules can evaluate ownership instantly using `request.auth.uid == userId` without requiring any `get()` operations on parent documents or even the document itself to fetch an `ownerId` field. This eliminates hierarchical authorization dependencies, enabling atomic operations (like creating a user and their first ad campaign) and simplifying rule logic significantly.\n\nRegarding Query Ability and Predictability (QAPs), this design ensures secure `list` operations. For ad campaigns, a user can only query their *own* campaigns by making a request to `/users/{request.auth.uid}/adCampaigns`. Firestore rules will enforce that `request.auth.uid` matches the `{userId}` wildcard in the path, preventing users from listing or accessing campaigns belonging to others without needing complex filtering logic in the rules. This directly supports QAPs by making authorization an inherent part of the data's location. For the `Channel` entity, a top-level collection `/channels/{channelId}` is used. This collection is intended for channels that are globally accessible for reading by all authenticated users (e.g., for selection or AI recommendations). Write access to this collection would typically be restricted to administrators or internal services, making it a read-only resource for general users, thereby satisfying QAPs for public data by allowing broad read access while tightly controlling writes. The clear segregation between private user data and public global data further simplifies rule sets and enhances clarity of authorization intent."
+    "reasoning": "Standard hierarchical structure for user ownership and public reference data."
   }
 }
