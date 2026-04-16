@@ -1,0 +1,111 @@
+/**
+ * T-Ad Composer Security Rules
+ *
+ * Core Philosophy:
+ * This ruleset implements a strict path-based ownership model for user-specific data 
+ * and a public-read model for global reference data. It prioritizes Authorization 
+ * Independence by nesting user-specific subcollections (like ad campaigns) directly 
+ * under the owner's user document. This allows for high-performance, single-path 
+ * security evaluations without the need for cross-document lookups.
+ *
+ * Data Structure:
+ * - /users/{userId}: Private user profiles.
+ * - /users/{userId}/adCampaigns/{adCampaignId}: Private ad campaigns owned by the user.
+ * - /channels/{channelId}: Global repository of Telegram channels for targeting.
+ *
+ * Key Security Decisions:
+ * 1. Ownership via Path: Authentication is verified by comparing the `request.auth.uid` 
+ *    directly against the `{userId}` wildcard in the document path.
+ * 2. Immutable Relational Links: Critical fields like `userId` and `id` within documents 
+ *    are validated on creation to match the path and are made immutable on update.
+ * 3. Prototyping Flexibility: While authorization is strictly enforced, data schema 
+ *    validation is omitted to allow for rapid iteration and field-level changes.
+ * 4. Structural Segregation: Private campaign data is isolated within user-specific 
+ *    paths, preventing accidental exposure through global collection queries.
+ */
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // --- HELPER FUNCTIONS ---
+
+    /** 
+     * @description Checks if the request is made by an authenticated user.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /** 
+     * @description Checks if the authenticated user's UID matches the provided userId.
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /** 
+     * @description Validates ownership for operations on existing documents.
+     */
+    function isExistingOwner(userId) {
+      return resource != null && isOwner(userId);
+    }
+
+    /** 
+     * @description Ensures a field's value has not changed during an update.
+     */
+    function isUnchanged(fieldName) {
+      return request.resource.data[fieldName] == resource.data[fieldName];
+    }
+
+    // --- COLLECTION RULES ---
+
+    /**
+     * @description Rules for User profiles. Access is restricted to the account owner.
+     * @path /users/{userId}
+     * @allow (get) If the requesting user's UID matches the document ID.
+     * @deny (list) If a user tries to list all user profiles in the system.
+     * @principle Restricts access to a user's own data tree and enforces path consistency.
+     */
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false; // Users should not be able to list other users
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isExistingOwner(userId) && isUnchanged('id');
+      allow delete: if isExistingOwner(userId);
+
+      /**
+       * @description Rules for Ad Campaigns. Nested under users to ensure clear ownership.
+       * @path /users/{userId}/adCampaigns/{adCampaignId}
+       * @allow (create) If the user is the owner of the path and provides matching internal IDs.
+       * @deny (update) If the user attempts to change the userId (transfer ownership).
+       * @principle Enforces path-based ownership and relational integrity for subcollections.
+       */
+      match /adCampaigns/{adCampaignId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) 
+                      && request.resource.data.userId == userId 
+                      && request.resource.data.id == adCampaignId;
+        allow update: if isExistingOwner(userId) 
+                      && isUnchanged('userId') 
+                      && isUnchanged('id');
+        allow delete: if isExistingOwner(userId);
+      }
+    }
+
+    /**
+     * @description Rules for global Telegram channels used for ad targeting.
+     * @path /channels/{channelId}
+     * @allow (get, list) For any authenticated user to browse targeting options.
+     * @deny (create, update, delete) For standard users; restricted to admin/system.
+     * @principle Provides public read access for shared resources while locking writes.
+     */
+    match /channels/{channelId} {
+      allow get, list: if isSignedIn();
+      
+      // CRITICAL: Cannot implement owner-only writes. The 'Channel' entity is missing an 'ownerId' or 'authorId' field.
+      // In a production environment, this would be restricted to an Admin role.
+      allow create, update, delete: if false; // TODO: Implement admin-only write access once roles are defined.
+    }
+  }
+}
