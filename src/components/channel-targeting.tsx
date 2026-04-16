@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, useCallback } from 'react';
@@ -40,7 +41,6 @@ export function ChannelTargeting({
         seedChannels: seeds
       });
       
-      // Filter out duplicates
       const currentAll = [...manualChannels, ...aiChannels];
       const newChannels = result.suggestedChannels.filter(c => !currentAll.includes(c));
       
@@ -52,7 +52,6 @@ export function ChannelTargeting({
     }
   }, [adData, manualChannels, aiChannels, isSuggesting, setAiChannels]);
 
-  // Auto-trigger when user reaches 3 manual channels
   useEffect(() => {
     if (manualChannels.length >= 3 && !hasAutoTriggered && !isSuggesting) {
       setHasAutoTriggered(true);
@@ -63,7 +62,12 @@ export function ChannelTargeting({
   const addManualChannel = () => {
     const trimmed = inputValue.trim();
     if (trimmed) {
-      const formatted = trimmed.startsWith('@') ? trimmed : `@${trimmed}`;
+      // Normalize to full URL or handle
+      let formatted = trimmed;
+      if (!trimmed.startsWith('http')) {
+        formatted = trimmed.startsWith('@') ? trimmed : `@${trimmed}`;
+      }
+      
       if (!manualChannels.includes(formatted)) {
         setManualChannels(prev => [...prev, formatted]);
       }
@@ -98,7 +102,7 @@ export function ChannelTargeting({
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Enter channel (e.g., @cryptonews)"
+              placeholder="e.g., @cryptonews or t.me/example"
               value={inputValue}
               onChange={(e) => setInputValue(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && addManualChannel()}
@@ -124,7 +128,7 @@ export function ChannelTargeting({
             </Badge>
           ))}
           {manualChannels.length === 0 && (
-            <span className="text-xs text-slate-400 italic py-1">Add a few channels to start auto-detection...</span>
+            <span className="text-xs text-slate-400 italic py-1">Add seed channels to trigger auto-detection...</span>
           )}
         </div>
       </div>
@@ -139,8 +143,8 @@ export function ChannelTargeting({
               {isSuggesting ? <Loader2 className="h-5 w-5 animate-spin" /> : <Zap className="h-5 w-5" />}
             </div>
             <div>
-              <h4 className="text-sm font-bold">Auto-Detected Channels</h4>
-              <p className="text-[10px] text-muted-foreground">Smart matching based on your seeds</p>
+              <h4 className="text-sm font-bold">Recommended Channels</h4>
+              <p className="text-[10px] text-muted-foreground">Smart suggestions based on your seeds</p>
             </div>
           </div>
           <Button 
@@ -176,15 +180,8 @@ export function ChannelTargeting({
           {aiChannels.length === 0 && !isSuggesting && (
              <div className="col-span-2 flex flex-col items-center justify-center py-6 text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200">
                 <Sparkles className="h-6 w-6 mb-2 opacity-20" />
-                <p className="text-xs">Channels will be auto-detected once you add seeds</p>
+                <p className="text-xs">Suggestions will appear automatically</p>
              </div>
-          )}
-          
-          {isSuggesting && aiChannels.length === 0 && (
-            <div className="col-span-2 flex items-center justify-center py-8 gap-3 text-sm text-accent animate-pulse">
-              <Loader2 className="h-4 w-4 animate-spin" /> 
-              <span>Analyzing market data for similar channels...</span>
-            </div>
           )}
         </div>
       </div>
