@@ -11,19 +11,22 @@ import { cn } from '@/lib/utils';
 
 interface ChannelTargetingProps {
   adData: AdData;
-  onChannelsChange: (channels: string[]) => void;
+  manualChannels: string[];
+  setManualChannels: React.Dispatch<React.SetStateAction<string[]>>;
+  aiChannels: string[];
+  setAiChannels: React.Dispatch<React.SetStateAction<string[]>>;
 }
 
-export function ChannelTargeting({ adData, onChannelsChange }: ChannelTargetingProps) {
-  const [manualChannels, setManualChannels] = useState<string[]>([]);
-  const [aiChannels, setAiChannels] = useState<string[]>([]);
+export function ChannelTargeting({ 
+  adData, 
+  manualChannels, 
+  setManualChannels, 
+  aiChannels, 
+  setAiChannels 
+}: ChannelTargetingProps) {
   const [inputValue, setInputValue] = useState('');
   const [isSuggesting, setIsSuggesting] = useState(false);
   const [hasAutoTriggered, setHasAutoTriggered] = useState(false);
-
-  useEffect(() => {
-    onChannelsChange([...manualChannels, ...aiChannels]);
-  }, [manualChannels, aiChannels, onChannelsChange]);
 
   const getAiSuggestions = useCallback(async (seeds: string[] = []) => {
     if (isSuggesting) return;
@@ -47,31 +50,33 @@ export function ChannelTargeting({ adData, onChannelsChange }: ChannelTargetingP
     } finally {
       setIsSuggesting(false);
     }
-  }, [adData, manualChannels, aiChannels, isSuggesting]);
+  }, [adData, manualChannels, aiChannels, isSuggesting, setAiChannels]);
 
-  // Auto-trigger when user reaches 3 manual channels (or any threshold)
+  // Auto-trigger when user reaches 3 manual channels
   useEffect(() => {
     if (manualChannels.length >= 3 && !hasAutoTriggered && !isSuggesting) {
       setHasAutoTriggered(true);
       getAiSuggestions(manualChannels);
     }
-  }, [manualChannels, hasAutoTriggered, isSuggesting, getAiSuggestions]);
+  }, [manualChannels.length, hasAutoTriggered, isSuggesting, getAiSuggestions]);
 
   const addManualChannel = () => {
     const trimmed = inputValue.trim();
-    if (trimmed && !manualChannels.includes(trimmed)) {
+    if (trimmed) {
       const formatted = trimmed.startsWith('@') ? trimmed : `@${trimmed}`;
-      setManualChannels([...manualChannels, formatted]);
+      if (!manualChannels.includes(formatted)) {
+        setManualChannels(prev => [...prev, formatted]);
+      }
       setInputValue('');
     }
   };
 
   const removeManualChannel = (channel: string) => {
-    setManualChannels(manualChannels.filter(c => c !== channel));
+    setManualChannels(prev => prev.filter(c => c !== channel));
   };
 
   const removeAiChannel = (channel: string) => {
-    setAiChannels(aiChannels.filter(c => c !== channel));
+    setAiChannels(prev => prev.filter(c => c !== channel));
   };
 
   return (
@@ -82,7 +87,7 @@ export function ChannelTargeting({ adData, onChannelsChange }: ChannelTargetingP
             <Globe className="h-4 w-4" /> Seed Channels
           </p>
           <span className={cn(
-            "text-[10px] font-bold px-2 py-0.5 rounded-full",
+            "text-[10px] font-bold px-2 py-0.5 rounded-full transition-colors",
             manualChannels.length >= 3 ? "bg-green-100 text-green-700" : "bg-slate-100 text-slate-500"
           )}>
             {manualChannels.length}/3 for Auto-Discovery
