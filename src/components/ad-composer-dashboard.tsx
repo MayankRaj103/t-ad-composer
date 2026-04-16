@@ -7,7 +7,7 @@ import { AdPreview } from './ad-preview';
 import { ChannelTargeting } from './channel-targeting';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Send, CheckCircle2, LayoutDashboard, Terminal, Loader2, ExternalLink, Zap, Bot, Settings } from 'lucide-react';
+import { Send, CheckCircle2, LayoutDashboard, Terminal, Loader2, ExternalLink, Zap, Bot, Settings, Command } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useUser, useFirebase, setDocumentNonBlocking } from '@/firebase';
 import { doc } from 'firebase/firestore';
@@ -63,33 +63,43 @@ export function AdComposerDashboard() {
     budget: ${JSON.stringify(adData.budget)}
   };
   const channels = ${JSON.stringify(allChannels)};
+
   function fill(el, value) {
     if (!el) return;
     el.focus();
     el.value = value;
     el.dispatchEvent(new Event("input", { bubbles: true }));
     el.dispatchEvent(new Event("change", { bubbles: true }));
+    el.dispatchEvent(new KeyboardEvent("keyup", { bubbles: true }));
   }
+
   document.querySelectorAll("input, textarea").forEach(el => {
     const p = (el.placeholder || "").toLowerCase();
     const n = (el.name || "").toLowerCase();
+    const t = (el.type || "").toLowerCase();
+
     if (p.includes("title") || n.includes("title")) fill(el, data.title);
     if (p.includes("text") || n.includes("text") || el.tagName === "TEXTAREA") fill(el, data.text);
-    if (p.includes("url") || n.includes("url")) fill(el, data.url);
+    if (p.includes("url") || n.includes("url") || t === "url") fill(el, data.url);
     if (p.includes("cpm") || n.includes("cpm")) fill(el, data.cpm);
     if (p.includes("budget") || n.includes("budget")) fill(el, data.budget);
   });
+
   setTimeout(() => {
     const box = document.querySelector('[contenteditable="true"]');
     if (!box) return;
+
     function processChannel(i) {
       if (i >= channels.length) return;
       box.focus();
       document.execCommand("selectAll", false, null);
       document.execCommand("delete", false, null);
       document.execCommand("insertText", false, channels[i]);
+
       setTimeout(() => {
         box.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+        box.dispatchEvent(new KeyboardEvent("keyup", { key: "Enter", bubbles: true }));
+
         setTimeout(() => {
           document.body.click(); 
           setTimeout(() => processChannel(i + 1), 1200);
@@ -195,23 +205,33 @@ export function AdComposerDashboard() {
             </div>
             
             <div className="w-full max-w-md space-y-6 pt-4">
-              <div className="bg-slate-900 rounded-xl p-6 text-left space-y-4 shadow-inner">
-                <p className="text-slate-300 text-sm font-medium flex items-center gap-2">
-                  <Terminal className="h-4 w-4 text-green-400" /> Final Step:
-                </p>
-                <ol className="text-slate-100 text-sm space-y-3 list-decimal pl-5 opacity-90">
-                  <li>Click the blue button below</li>
-                  <li>In the new tab, press <kbd className="bg-slate-700 px-1.5 py-0.5 rounded text-xs">F12</kbd> (Console)</li>
-                  <li>Paste (<kbd className="bg-slate-700 px-1.5 py-0.5 rounded text-xs">Ctrl+V</kbd>) and press <kbd className="bg-slate-700 px-1.5 py-0.5 rounded text-xs">Enter</kbd></li>
-                </ol>
+              <div className="bg-slate-900 rounded-xl p-8 text-left space-y-6 shadow-2xl border border-slate-700">
+                <div className="flex items-center gap-3 border-b border-slate-700 pb-4">
+                   <Command className="h-6 w-6 text-primary" />
+                   <h3 className="text-white font-bold text-lg uppercase tracking-tight">Deployment Steps</h3>
+                </div>
+                <div className="space-y-4">
+                  <div className="flex gap-4">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-white text-xs font-bold">1</span>
+                    <p className="text-slate-200 text-sm leading-relaxed">Click the blue button below to open Telegram Ads.</p>
+                  </div>
+                  <div className="flex gap-4">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-white text-xs font-bold">2</span>
+                    <p className="text-slate-200 text-sm leading-relaxed">Press <kbd className="bg-slate-700 px-2 py-1 rounded text-white text-xs font-mono shadow-sm">F12</kbd> or <kbd className="bg-slate-700 px-2 py-1 rounded text-white text-xs font-mono shadow-sm">Inspect</kbd> and go to the <b>Console</b> tab.</p>
+                  </div>
+                  <div className="flex gap-4">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-white text-xs font-bold">3</span>
+                    <p className="text-slate-200 text-sm leading-relaxed">Paste (<kbd className="bg-slate-700 px-2 py-1 rounded text-white text-xs font-mono shadow-sm">Ctrl+V</kbd>) the code and press <kbd className="bg-slate-700 px-2 py-1 rounded text-white text-xs font-mono shadow-sm">Enter</kbd>.</p>
+                  </div>
+                </div>
               </div>
 
               <Button 
                 onClick={handleCopyAndGo} 
                 size="lg" 
-                className="w-full h-16 text-xl font-bold gap-3 shadow-lg hover:shadow-xl transition-all bg-[#0088cc] hover:bg-[#0077b5]"
+                className="w-full h-20 text-2xl font-black gap-3 shadow-2xl hover:scale-[1.02] transition-all bg-[#0088cc] hover:bg-[#0077b5]"
               >
-                Copy & Go to Telegram <ExternalLink className="h-6 w-6" />
+                Copy Script & Launch <ExternalLink className="h-7 w-7" />
               </Button>
             </div>
           </CardContent>
