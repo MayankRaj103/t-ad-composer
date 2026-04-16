@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { Plus, X, Globe, Search, ListPlus } from 'lucide-react';
 import { AdData } from './ad-composer-dashboard';
-import { cn } from '@/lib/utils';
+import { useToast } from '@/hooks/use-toast';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 interface ChannelTargetingProps {
@@ -24,13 +24,17 @@ export function ChannelTargeting({
 }: ChannelTargetingProps) {
   const [inputValue, setInputValue] = useState('');
   const [bulkValue, setBulkValue] = useState('');
+  const { toast } = useToast();
 
   const normalizeChannel = (trimmed: string) => {
     if (!trimmed) return null;
     let formatted = trimmed;
-    if (!trimmed.startsWith('http')) {
-      formatted = trimmed.startsWith('@') ? trimmed : `@${trimmed}`;
+    // Handle URLs like https://t.me/channel
+    if (trimmed.includes('t.me/')) {
+       return trimmed;
     }
+    // Handle @handles
+    formatted = trimmed.startsWith('@') ? trimmed : `@${trimmed}`;
     return formatted;
   };
 
@@ -44,17 +48,21 @@ export function ChannelTargeting({
   };
 
   const addBulkChannels = () => {
-    const lines = bulkValue.split(/[\n,]+/).map(l => l.trim()).filter(Boolean);
+    // Split by comma, space, or newline
+    const lines = bulkValue.split(/[\n,\s]+/).map(l => l.trim()).filter(Boolean);
     const normalized = lines.map(normalizeChannel).filter((v): v is string => !!v);
     
+    if (normalized.length === 0) return;
+
     setManualChannels(prev => {
       const combined = [...prev, ...normalized];
-      return Array.from(new Set(combined)).slice(0, 100);
+      const unique = Array.from(new Set(combined)).slice(0, 100);
+      return unique;
     });
     setBulkValue('');
     toast({
-      title: "Channels Added",
-      description: `${normalized.length} channels have been added to your target list.`,
+      title: "Targeting Updated",
+      description: `Processed and added ${normalized.length} unique channels.`,
     });
   };
 
@@ -68,13 +76,13 @@ export function ChannelTargeting({
 
   return (
     <div className="space-y-6">
-      <Tabs defaultValue="single" className="w-full">
+      <Tabs defaultValue="bulk" className="w-full">
         <TabsList className="grid w-full grid-cols-2 mb-4">
           <TabsTrigger value="single" className="flex items-center gap-2">
-            <Search className="h-4 w-4" /> Add One
+            <Search className="h-4 w-4" /> Individual
           </TabsTrigger>
           <TabsTrigger value="bulk" className="flex items-center gap-2">
-            <ListPlus className="h-4 w-4" /> Bulk Add
+            <ListPlus className="h-4 w-4" /> Bulk List
           </TabsTrigger>
         </TabsList>
 
@@ -91,21 +99,21 @@ export function ChannelTargeting({
               />
             </div>
             <Button onClick={addManualChannel} variant="default" className="h-11">
-              <Plus className="h-5 w-5 mr-1" /> Add
+              Add
             </Button>
           </div>
         </TabsContent>
 
         <TabsContent value="bulk" className="space-y-4">
-          <div className="space-y-2">
+          <div className="space-y-3">
             <Textarea
-              placeholder="Paste multiple links or @handles here (separated by comma or new line)..."
+              placeholder="Paste your links or handles here (separated by space, comma or new line)..."
               value={bulkValue}
               onChange={(e) => setBulkValue(e.target.value)}
-              className="min-h-[120px] resize-none"
+              className="min-h-[150px] resize-none font-mono text-xs p-4"
             />
-            <Button onClick={addBulkChannels} className="w-full h-11" variant="secondary">
-              <Plus className="h-5 w-5 mr-2" /> Add All Channels
+            <Button onClick={addBulkChannels} className="w-full h-11 bg-slate-800 hover:bg-slate-900" variant="secondary">
+              <Plus className="h-5 w-5 mr-2" /> Process List
             </Button>
           </div>
         </TabsContent>
@@ -113,13 +121,13 @@ export function ChannelTargeting({
 
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <p className="text-sm text-muted-foreground font-medium flex items-center gap-2">
+          <p className="text-sm text-muted-foreground font-bold flex items-center gap-2 uppercase tracking-tight">
             <Globe className="h-4 w-4" /> Target Channels ({manualChannels.length}/100)
           </p>
           {manualChannels.length > 0 && (
             <button 
               onClick={clearAll} 
-              className="text-[10px] font-bold text-destructive hover:underline uppercase tracking-tighter"
+              className="text-[10px] font-black text-destructive hover:underline uppercase tracking-widest"
             >
               Clear All
             </button>
@@ -133,16 +141,16 @@ export function ChannelTargeting({
               variant="secondary" 
               className="pl-3 pr-1 py-1.5 flex items-center gap-1 bg-white border border-slate-200 shadow-sm"
             >
-              <span className="font-mono text-[10px]">{channel}</span>
+              <span className="font-mono text-[10px] font-bold">{channel}</span>
               <button onClick={() => removeChannel(channel)} className="hover:text-destructive transition-colors ml-1 p-0.5">
                 <X className="h-3 w-3" />
               </button>
             </Badge>
           ))}
           {manualChannels.length === 0 && (
-            <div className="w-full flex flex-col items-center justify-center py-8 text-slate-400">
-              <Plus className="h-8 w-8 mb-2 opacity-20" />
-              <p className="text-xs italic">Add channels to start targeting...</p>
+            <div className="w-full flex flex-col items-center justify-center py-10 text-slate-300">
+              <ListPlus className="h-10 w-10 mb-2 opacity-20" />
+              <p className="text-xs font-medium italic">Your target list is empty</p>
             </div>
           )}
         </div>
