@@ -7,7 +7,7 @@ import { AdPreview } from './ad-preview';
 import { ChannelTargeting } from './channel-targeting';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Send, CheckCircle2, LayoutDashboard, Terminal, Loader2, ExternalLink, Zap, Bot, Settings, Command } from 'lucide-react';
+import { Send, CheckCircle2, LayoutDashboard, Loader2, ExternalLink, Bot, Command, Copy, Rocket, Info } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useUser, useFirebase, setDocumentNonBlocking } from '@/firebase';
 import { doc } from 'firebase/firestore';
@@ -73,6 +73,8 @@ export function AdComposerDashboard() {
     el.dispatchEvent(new KeyboardEvent("keyup", { bubbles: true }));
   }
 
+  console.log("🚀 Starting T-Ad Auto-Fill...");
+
   document.querySelectorAll("input, textarea").forEach(el => {
     const p = (el.placeholder || "").toLowerCase();
     const n = (el.name || "").toLowerCase();
@@ -87,10 +89,16 @@ export function AdComposerDashboard() {
 
   setTimeout(() => {
     const box = document.querySelector('[contenteditable="true"]');
-    if (!box) return;
+    if (!box) {
+      console.error("❌ Targeting box not found. Make sure you are on the 'New Ad' page.");
+      return;
+    }
 
     function processChannel(i) {
-      if (i >= channels.length) return;
+      if (i >= channels.length) {
+        console.log("✅ All channels added successfully!");
+        return;
+      }
       box.focus();
       document.execCommand("selectAll", false, null);
       document.execCommand("delete", false, null);
@@ -102,24 +110,21 @@ export function AdComposerDashboard() {
 
         setTimeout(() => {
           document.body.click(); 
-          setTimeout(() => processChannel(i + 1), 1200);
-        }, 600);
-      }, 1200);
+          setTimeout(() => processChannel(i + 1), 800);
+        }, 400);
+      }, 800);
     }
     processChannel(0);
-  }, 1500);
+  }, 1000);
 })();`;
   }, [adData, allChannels]);
 
-  const handleCopyAndGo = () => {
+  const handleCopyScript = () => {
     navigator.clipboard.writeText(generatedScript);
     toast({
-      title: "Script Ready!",
-      description: "Automation code copied. Opening Telegram Ads platform...",
+      title: "Script Copied!",
+      description: "Paste this into the Telegram Ads Console.",
     });
-    setTimeout(() => {
-      window.open('https://ads.telegram.org/account/ad/new', '_blank');
-    }, 1000);
   };
 
   const handleDeploy = async () => {
@@ -159,7 +164,6 @@ export function AdComposerDashboard() {
 
     setDocumentNonBlocking(campaignRef, campaignData, { merge: true });
 
-    // Bot Integration Notification
     if (adData.botToken && adData.botChatId) {
       try {
         fetch(`https://api.telegram.org/bot${adData.botToken}/sendMessage`, {
@@ -172,7 +176,7 @@ export function AdComposerDashboard() {
           })
         });
       } catch (e) {
-        console.error("Bot notification failed", e);
+        // Silently fail if bot token is invalid
       }
     }
 
@@ -183,62 +187,112 @@ export function AdComposerDashboard() {
         title: "Campaign Synchronized",
         description: "Your launch sequence is ready.",
       });
-    }, 1500);
+    }, 1200);
   };
 
   if (deployed) {
     return (
-      <div className="max-w-3xl mx-auto mt-8 space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-        <Card className="text-center py-12 shadow-2xl border-none bg-gradient-to-b from-white to-slate-50 relative overflow-hidden">
-          <div className="absolute top-0 right-0 p-4 opacity-5">
-            <Zap className="h-48 w-48 text-primary" />
-          </div>
-          <CardContent className="flex flex-col items-center gap-6 relative z-10">
-            <div className="h-24 w-24 rounded-full bg-green-100 flex items-center justify-center mb-4">
-              <CheckCircle2 className="h-14 w-14 text-green-600" />
+      <div className="max-w-4xl mx-auto mt-8 space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <Card className="md:col-span-2 border-none shadow-2xl bg-slate-900 text-white overflow-hidden relative">
+            <div className="absolute top-0 right-0 p-8 opacity-10">
+              <Rocket className="h-40 w-40" />
             </div>
-            <div>
-              <h2 className="text-4xl font-black mb-3">Launch Sequence Ready</h2>
-              <p className="text-muted-foreground text-lg max-w-md mx-auto">
-                Ready to deploy <span className="text-foreground font-bold">{adData.title}</span> to {allChannels.length} channels.
-              </p>
-            </div>
-            
-            <div className="w-full max-w-md space-y-6 pt-4">
-              <div className="bg-slate-900 rounded-xl p-8 text-left space-y-6 shadow-2xl border border-slate-700">
-                <div className="flex items-center gap-3 border-b border-slate-700 pb-4">
-                   <Command className="h-6 w-6 text-primary" />
-                   <h3 className="text-white font-bold text-lg uppercase tracking-tight">Deployment Steps</h3>
+            <CardHeader className="relative z-10 border-b border-white/10">
+              <div className="flex items-center gap-3 text-primary mb-2">
+                <Rocket className="h-6 w-6" />
+                <span className="text-xs font-black uppercase tracking-[0.2em]">Mission Control</span>
+              </div>
+              <CardTitle className="text-3xl font-black">Launch Deployment</CardTitle>
+              <CardDescription className="text-slate-400">Follow the sequence to push your ad to {allChannels.length} channels.</CardDescription>
+            </CardHeader>
+            <CardContent className="pt-8 space-y-8 relative z-10">
+              <div className="space-y-6">
+                <div className="flex gap-6 group">
+                  <div className="flex flex-col items-center">
+                    <div className="h-10 w-10 rounded-full bg-primary flex items-center justify-center font-bold text-lg shadow-[0_0_15px_rgba(var(--primary),0.5)]">1</div>
+                    <div className="w-px h-full bg-slate-800 mt-2"></div>
+                  </div>
+                  <div className="pb-8">
+                    <h4 className="font-bold text-xl mb-2 group-hover:text-primary transition-colors">Copy Automation Logic</h4>
+                    <p className="text-slate-400 text-sm mb-4">Click below to copy the auto-fill script containing your campaign data.</p>
+                    <Button 
+                      onClick={handleCopyScript} 
+                      className="bg-slate-800 hover:bg-slate-700 border border-slate-700 gap-2"
+                    >
+                      <Copy className="h-4 w-4" /> Copy Script
+                    </Button>
+                  </div>
                 </div>
-                <div className="space-y-4">
-                  <div className="flex gap-4">
-                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-white text-xs font-bold">1</span>
-                    <p className="text-slate-200 text-sm leading-relaxed">Click the blue button below to open Telegram Ads.</p>
+
+                <div className="flex gap-6 group">
+                  <div className="flex flex-col items-center">
+                    <div className="h-10 w-10 rounded-full bg-primary flex items-center justify-center font-bold text-lg shadow-[0_0_15px_rgba(var(--primary),0.5)]">2</div>
+                    <div className="w-px h-full bg-slate-800 mt-2"></div>
                   </div>
-                  <div className="flex gap-4">
-                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-white text-xs font-bold">2</span>
-                    <p className="text-slate-200 text-sm leading-relaxed">Press <kbd className="bg-slate-700 px-2 py-1 rounded text-white text-xs font-mono shadow-sm">F12</kbd> or <kbd className="bg-slate-700 px-2 py-1 rounded text-white text-xs font-mono shadow-sm">Inspect</kbd> and go to the <b>Console</b> tab.</p>
+                  <div className="pb-8">
+                    <h4 className="font-bold text-xl mb-2 group-hover:text-primary transition-colors">Open Ads Platform</h4>
+                    <p className="text-slate-400 text-sm mb-4">The link below will open Telegram Ads directly to the 'New Ad' creation page.</p>
+                    <Button 
+                      onClick={() => window.open('https://ads.telegram.org/account/ad/new', '_blank')} 
+                      className="bg-primary hover:bg-primary/90 gap-2 font-bold"
+                    >
+                      Open Telegram Ads <ExternalLink className="h-4 w-4" />
+                    </Button>
                   </div>
-                  <div className="flex gap-4">
-                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-white text-xs font-bold">3</span>
-                    <p className="text-slate-200 text-sm leading-relaxed">Paste (<kbd className="bg-slate-700 px-2 py-1 rounded text-white text-xs font-mono shadow-sm">Ctrl+V</kbd>) the code and press <kbd className="bg-slate-700 px-2 py-1 rounded text-white text-xs font-mono shadow-sm">Enter</kbd>.</p>
+                </div>
+
+                <div className="flex gap-6 group">
+                  <div className="flex flex-col items-center">
+                    <div className="h-10 w-10 rounded-full bg-primary flex items-center justify-center font-bold text-lg shadow-[0_0_15px_rgba(var(--primary),0.5)]">3</div>
+                  </div>
+                  <div>
+                    <h4 className="font-bold text-xl mb-2 group-hover:text-primary transition-colors">Execute Launch</h4>
+                    <p className="text-slate-400 text-sm leading-relaxed">
+                      On the Telegram page: Press <kbd className="bg-slate-800 px-1.5 py-0.5 rounded border border-slate-700 text-xs">F12</kbd>, go to <b>Console</b>, paste (<kbd className="bg-slate-800 px-1.5 py-0.5 rounded border border-slate-700 text-xs">Ctrl+V</kbd>), and hit <b>Enter</b>.
+                    </p>
+                    <div className="mt-4 flex items-center gap-2 text-green-500 text-xs font-bold uppercase tracking-widest bg-green-500/10 px-3 py-1.5 rounded-full w-fit">
+                      <CheckCircle2 className="h-3 w-3" /> Auto-fill will start immediately
+                    </div>
                   </div>
                 </div>
               </div>
+            </CardContent>
+          </Card>
 
-              <Button 
-                onClick={handleCopyAndGo} 
-                size="lg" 
-                className="w-full h-20 text-2xl font-black gap-3 shadow-2xl hover:scale-[1.02] transition-all bg-[#0088cc] hover:bg-[#0077b5]"
-              >
-                Copy Script & Launch <ExternalLink className="h-7 w-7" />
-              </Button>
+          <div className="space-y-6">
+            <Card className="border-none shadow-xl bg-white">
+              <CardHeader>
+                <CardTitle className="text-sm font-bold uppercase tracking-wider text-muted-foreground">Campaign Summary</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-1">
+                  <p className="text-[10px] uppercase font-black text-slate-400">Title</p>
+                  <p className="font-bold text-slate-900 truncate">{adData.title}</p>
+                </div>
+                <div className="space-y-1">
+                  <p className="text-[10px] uppercase font-black text-slate-400">Channels</p>
+                  <p className="font-bold text-slate-900">{allChannels.length} targets</p>
+                </div>
+                <div className="space-y-1">
+                  <p className="text-[10px] uppercase font-black text-slate-400">Budget</p>
+                  <p className="font-bold text-primary">{adData.budget} TON</p>
+                </div>
+              </CardContent>
+            </Card>
+            
+            <div className="flex flex-col gap-3">
+              <Button onClick={() => setDeployed(false)} variant="outline" className="w-full">Edit Details</Button>
+              <Button onClick={() => window.location.reload()} variant="ghost" className="w-full text-muted-foreground">Start New Campaign</Button>
             </div>
-          </CardContent>
-        </Card>
-        <div className="flex justify-center gap-4">
-          <Button onClick={() => setDeployed(false)} variant="ghost" className="text-muted-foreground">Modify Campaign</Button>
-          <Button onClick={() => window.location.reload()} variant="outline">New Campaign</Button>
+
+            <div className="p-4 bg-blue-50 rounded-xl border border-blue-100 flex gap-3 items-start">
+              <Info className="h-5 w-5 text-blue-500 shrink-0 mt-0.5" />
+              <p className="text-[11px] text-blue-700 leading-relaxed font-medium">
+                Browsers prevent sites from automatically typing into other sites for your security. This sequence is the fastest and safest way to deploy.
+              </p>
+            </div>
+          </div>
         </div>
       </div>
     );
@@ -248,15 +302,15 @@ export function AdComposerDashboard() {
     <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
       <div className="space-y-8">
         <Tabs defaultValue="content" className="w-full">
-          <TabsList className="grid w-full grid-cols-3 mb-6 bg-white shadow-sm border">
-            <TabsTrigger value="content" className="gap-2">
+          <TabsList className="grid w-full grid-cols-3 mb-6 bg-white shadow-sm border h-12">
+            <TabsTrigger value="content" className="gap-2 data-[state=active]:bg-primary data-[state=active]:text-white">
               <LayoutDashboard className="h-4 w-4" /> Content
             </TabsTrigger>
-            <TabsTrigger value="targeting" className="gap-2">
+            <TabsTrigger value="targeting" className="gap-2 data-[state=active]:bg-primary data-[state=active]:text-white">
               <CheckCircle2 className="h-4 w-4" /> Targeting
             </TabsTrigger>
-            <TabsTrigger value="bot" className="gap-2">
-              <Bot className="h-4 w-4" /> Bot Integration
+            <TabsTrigger value="bot" className="gap-2 data-[state=active]:bg-primary data-[state=active]:text-white">
+              <Bot className="h-4 w-4" /> Integration
             </TabsTrigger>
           </TabsList>
 
@@ -264,7 +318,7 @@ export function AdComposerDashboard() {
             <Card className="shadow-xl border-none">
               <CardHeader>
                 <CardTitle className="text-xl font-bold">Ad Creative</CardTitle>
-                <CardDescription>Design your message</CardDescription>
+                <CardDescription>Design your message and offer</CardDescription>
               </CardHeader>
               <CardContent>
                 <AdForm data={adData} onChange={setAdData} />
@@ -274,9 +328,9 @@ export function AdComposerDashboard() {
 
           <TabsContent value="targeting">
             <Card className="shadow-xl border-none overflow-hidden">
-              <CardHeader className="bg-[#0088cc] text-white">
-                <CardTitle>Manual Targeting</CardTitle>
-                <CardDescription className="text-white/80">Paste your list of up to 100 channels</CardDescription>
+              <CardHeader className="bg-primary text-white">
+                <CardTitle>Channel Targeting</CardTitle>
+                <CardDescription className="text-white/80">Paste up to 100 channels to target</CardDescription>
               </CardHeader>
               <CardContent className="pt-6">
                 <ChannelTargeting 
@@ -294,7 +348,7 @@ export function AdComposerDashboard() {
                 <CardTitle className="flex items-center gap-2">
                   <Bot className="h-6 w-6 text-primary" /> Bot Notifier
                 </CardTitle>
-                <CardDescription>Get status updates in your Telegram</CardDescription>
+                <CardDescription>Get deployment updates in Telegram</CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
                 <div className="space-y-4">
@@ -333,18 +387,21 @@ export function AdComposerDashboard() {
             <Button 
               onClick={handleDeploy} 
               disabled={isDeploying} 
-              className="w-full h-20 text-2xl font-black shadow-2xl hover:scale-[1.02] bg-primary"
+              className="w-full h-20 text-2xl font-black shadow-2xl hover:scale-[1.02] bg-primary group transition-all"
             >
               {isDeploying ? (
                 <span className="flex items-center gap-3">
-                  <Loader2 className="h-8 w-8 animate-spin" /> PREPARING...
+                  <Loader2 className="h-8 w-8 animate-spin" /> PREPARING MISSION...
                 </span>
               ) : (
                 <span className="flex items-center gap-3 uppercase tracking-tight">
-                  <Send className="h-7 w-7" /> Generate & Launch
+                  <Rocket className="h-7 w-7 group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" /> Generate & Launch
                 </span>
               )}
             </Button>
+            <p className="text-center text-[10px] text-muted-foreground font-bold uppercase tracking-widest">
+              Ready to target {allChannels.length} channels
+            </p>
           </div>
         </div>
       </div>
