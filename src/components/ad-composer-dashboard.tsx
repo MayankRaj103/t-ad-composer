@@ -7,7 +7,7 @@ import { AdPreview } from './ad-preview';
 import { ChannelTargeting } from './channel-targeting';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Send, CheckCircle2, LayoutDashboard, Copy, Terminal, Plus, Loader2, ExternalLink } from 'lucide-react';
+import { Send, CheckCircle2, LayoutDashboard, Terminal, Loader2, ExternalLink } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useUser, useFirebase, setDocumentNonBlocking } from '@/firebase';
 import { doc } from 'firebase/firestore';
@@ -35,17 +35,16 @@ export function AdComposerDashboard() {
   });
 
   const [manualChannels, setManualChannels] = useState<string[]>([]);
-  const [aiChannels, setAiChannels] = useState<string[]>([]);
   const [isDeploying, setIsDeploying] = useState(false);
   const [deployed, setDeployed] = useState(false);
 
   const allChannels = useMemo(() => {
-    return Array.from(new Set([...manualChannels, ...aiChannels])).map(ch => {
+    return Array.from(new Set(manualChannels)).map(ch => {
       if (ch.startsWith('http')) return ch;
       const handle = ch.startsWith('@') ? ch.substring(1) : ch;
       return `https://t.me/${handle}`;
     });
-  }, [manualChannels, aiChannels]);
+  }, [manualChannels]);
 
   const generatedScript = useMemo(() => {
     return `(function () {
@@ -146,7 +145,7 @@ export function AdComposerDashboard() {
       dailyViewsLimitPerUser: 1,
       mediaUrl: adData.mediaUrl || '',
       manualChannelIds: manualChannels,
-      recommendedChannelIds: aiChannels,
+      recommendedChannelIds: [],
       status: 'active',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
@@ -224,17 +223,15 @@ export function AdComposerDashboard() {
         </Card>
 
         <Card className="shadow-xl border-none overflow-hidden">
-          <CardHeader className="bg-gradient-to-r from-accent to-primary text-white">
+          <CardHeader className="bg-[#0088cc] text-white">
             <CardTitle>Channel Targeting</CardTitle>
-            <CardDescription className="text-white/80">Add seed channels to trigger auto-detection</CardDescription>
+            <CardDescription className="text-white/80">Add up to 100 channels for your campaign</CardDescription>
           </CardHeader>
           <CardContent className="pt-6">
             <ChannelTargeting 
               adData={adData} 
               manualChannels={manualChannels}
               setManualChannels={setManualChannels}
-              aiChannels={aiChannels}
-              setAiChannels={setAiChannels}
             />
           </CardContent>
         </Card>
