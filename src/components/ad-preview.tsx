@@ -1,3 +1,4 @@
+
 "use client";
 
 import React from 'react';
@@ -13,6 +14,24 @@ interface AdPreviewProps {
 export function AdPreview({ data }: AdPreviewProps) {
   const mediaPlaceholder = PlaceHolderImages.find(img => img.id === 'ad-preview-default');
   const avatarPlaceholder = PlaceHolderImages.find(img => img.id === 'telegram-avatar');
+
+  const getDisplayUrl = (url: string) => {
+    if (!url) return 'Learn More';
+    try {
+      // Try to construct with the URL, assuming https if protocol is missing
+      const urlToParse = url.startsWith('http') ? url : `https://${url}`;
+      const parsed = new URL(urlToParse);
+      return parsed.hostname.replace('www.', '');
+    } catch {
+      // Fallback to the raw string if it's not a valid URL yet
+      return url;
+    }
+  };
+
+  const getHref = (url: string) => {
+    if (!url) return '#';
+    return url.startsWith('http') ? url : `https://${url}`;
+  };
 
   return (
     <div className="flex flex-col items-center">
@@ -64,12 +83,12 @@ export function AdPreview({ data }: AdPreviewProps) {
             </p>
             
             <a 
-              href={data.url} 
+              href={getHref(data.url)} 
               target="_blank" 
               rel="noopener noreferrer"
               className="block w-full bg-blue-50 text-blue-600 font-bold text-center py-2.5 rounded-lg text-sm hover:bg-blue-100 transition-colors"
             >
-              {data.url ? new URL(data.url).hostname.replace('www.', '') : 'Learn More'}
+              {getDisplayUrl(data.url)}
             </a>
           </div>
           
