@@ -1,3 +1,16 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "ad-preview-default",
+      "description": "Default advertisement placeholder image",
+      "imageUrl": "https://picsum.photos/seed/ad123/600/400",
+      "imageHint": "advertisement marketing"
+    },
+    {
+      "id": "telegram-avatar",
+      "description": "Default telegram avatar",
+      "imageUrl": "https://picsum.photos/seed/tg44/100/100",
+      "imageHint": "profile avatar"
+    }
+  ]
 }
